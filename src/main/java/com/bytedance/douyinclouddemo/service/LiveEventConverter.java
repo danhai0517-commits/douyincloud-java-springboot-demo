@@ -58,6 +58,10 @@ public final class LiveEventConverter {
             }
             ev.put("user", user);
             ev.put("openid", o.getString("sec_openid"));
+            String avatar = o.getString("avatar_url");
+            if (avatar != null && !avatar.trim().isEmpty()) {
+                ev.put("avatar_url", avatar.trim());
+            }
             switch (msgType) {
                 case "live_comment":
                     ev.put("type", "chat");
