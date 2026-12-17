@@ -84,7 +84,9 @@ public class LiveEventStore {
 
     public boolean add(String key, String dedupeKey, JSONObject event) {
         boolean added = false;
-        if (key != null && !key.isEmpty()) {
+        // 正式客户端将召唤物的伤害计入榜单，平台测试礼物只能进入调试流。
+        boolean testGift = "gift".equals(event.getString("type")) && event.getBooleanValue("test");
+        if (!testGift && key != null && !key.isEmpty()) {
             added = rooms.computeIfAbsent(key, k -> new Room()).add(dedupeKey, event);
         }
         debugRoom.add(dedupeKey == null ? null : "d:" + dedupeKey, event);
