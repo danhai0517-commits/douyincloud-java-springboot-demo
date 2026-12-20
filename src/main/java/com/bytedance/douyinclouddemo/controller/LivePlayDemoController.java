@@ -84,6 +84,7 @@ public class LivePlayDemoController {
             msgTypeList.add("live_fansclub");
             // 关注互动能力：平台要求接入，游戏里对应 30 秒攻击加成
             msgTypeList.add("live_follow");
+            msgTypeList.add("live_enter");
 
             for (String msgType : msgTypeList) {
                 boolean result = startLiveDataTask(appID, roomID, msgType);
@@ -161,7 +162,7 @@ public class LivePlayDemoController {
         }
 
         store.start(anchorOpenID);
-        for (String msgType : Arrays.asList("live_like", "live_comment", "live_gift", "live_fansclub", "live_follow")) {
+        for (String msgType : Arrays.asList("live_like", "live_comment", "live_gift", "live_fansclub", "live_follow", "live_enter")) {
             if (startLiveDataTask(appID, roomID, msgType)) {
                 log.info("{} 推送开启成功", msgType);
             } else {
@@ -266,8 +267,6 @@ public class LivePlayDemoController {
             @RequestHeader("X-Anchor-OpenID") String anchorOpenID,
             @RequestHeader("x-msg-type") String msgType,
             @RequestBody String body) {
-        log.info("[回调] 类型={} 房间={} 原文={}", msgType, anchorOpenID,
-                body != null && body.length() > 1500 ? body.substring(0, 1500) + "...(截断)" : body);
         JSONArray arr = JSON.parseArray(body);
         // 自测工具的模拟房间带的主播标识和真实房间不同，测试时转给最近开启的房间
         if (notEmpty(MOCK_ROOM) && !store.has(anchorOpenID) && store.lastOpened() != null) {
@@ -279,7 +278,7 @@ public class LivePlayDemoController {
             String dedupe = item.msgId == null ? null : msgType + ":" + item.msgId;
             store.add(anchorOpenID, dedupe, item.event);
         }
-        if (WS_PUSH && arr != null && !arr.isEmpty()) {
+        if (WS_PUSH && !"live_enter".equals(msgType) && arr != null && !arr.isEmpty()) {
             List<LiveDataModel> liveDataModelList = JSON.parseArray(body, LiveDataModel.class);
             pushDataToClientByDouyinCloudWebsocket(anchorOpenID, liveDataModelList.get(0).getMsgID(), msgType, body);
         }

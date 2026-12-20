@@ -92,6 +92,16 @@ public final class LiveEventConverter {
                     }
                     break;
                 }
+                case "live_enter": {
+                    String inviter = o.getString("inviter_gather_openid");
+                    if (o.getIntValue("enter_room_type") != 1 || inviter == null || inviter.trim().isEmpty()) {
+                        continue;
+                    }
+                    ev.put("type", "gather");
+                    ev.put("inviter", o.getString("inviter_gather_nickname"));
+                    ev.put("inviterId", inviter);
+                    break;
+                }
                 case "live_follow":
                     ev.put("type", "follow");
                     ev.put("action", followAction(o));

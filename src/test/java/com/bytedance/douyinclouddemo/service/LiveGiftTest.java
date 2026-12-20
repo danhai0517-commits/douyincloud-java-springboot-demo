@@ -47,21 +47,45 @@ class LiveGiftTest {
     }
 
     @Test
-    void platformTestsNeverAffectLiveRoomOrConsumeItsDeduplicationKey() {
+    void onlyGatherEntriesReachTheClient() {
+        JSONArray batch = new JSONArray();
+        for (int action : new int[]{1, 2}) {
+            for (String ref : new String[]{null, " ", "host"}) {
+                batch.add(new JSONObject().fluentPut("enter_room_type", action)
+                    .fluentPut("inviter_gather_openid", ref).fluentPut("inviter_gather_nickname", "甲")
+                    .fluentPut("nickname", "乙").fluentPut("sec_openid", "guest").fluentPut("msg_id", "join"));
+            }
+        }
+        java.util.List<LiveEventConverter.Item> items = LiveEventConverter.convert("live_enter", batch);
+        assertEquals(1, items.size());
+        JSONObject event = items.get(0).event;
+        assertEquals("gather", event.getString("type"));
+        assertEquals("host", event.getString("inviterId"));
+        assertEquals("甲", event.getString("inviter"));
+        assertEquals("guest", event.getString("openid"));
+        assertEquals("乙", event.getString("user"));
+        assertEquals("join", items.get(0).msgId);
+    }
+
+    @Test
+    void platformTestsReachOnlyTheirRoomAndDoNotConsumeRealGiftKeys() {
         LiveEventStore store = new LiveEventStore();
         store.start("room");
         String id = "fJs8HKQ0xlPRixn8JAUiL2gFRiLD9S6IFCFdvZODSnhyo9YN8q7xUuVVyZI=";
         LiveEventConverter.Item sample = convert(id, 10, true);
         String key = "live_gift:" + sample.msgId;
+        assertTrue(store.add("room", key, sample.event));
         assertFalse(store.add("room", key, sample.event));
-        assertTrue(store.poll("room", 0, 10, false).getJSONArray("events").isEmpty());
+        assertTrue(store.poll("room", 0, 10, false).getJSONArray("events").getJSONObject(0).getBooleanValue("test"));
+        assertNull(store.poll("another", 0, 10, false));
         assertNull(store.poll("debug", 0, 10, false));
         assertTrue(store.poll("debug", 0, 10, true).getJSONArray("events").getJSONObject(0).getBooleanValue("test"));
         LiveEventConverter.Item real = convert(id, 10, false);
         assertTrue(store.add("room", key, real.event));
         assertFalse(store.add("room", key, real.event));
         JSONArray events = store.poll("room", 0, 10, false).getJSONArray("events");
-        assertEquals(1, events.size());
-        assertEquals("魔法镜", events.getJSONObject(0).getString("gift"));
+        assertEquals(2, events.size());
+        assertEquals("魔法镜", events.getJSONObject(1).getString("gift"));
+        assertFalse(events.getJSONObject(1).getBooleanValue("test"));
     }
 }
